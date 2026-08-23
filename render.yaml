@@ -21,7 +21,7 @@ services:
   - type: web
     name: portfolio-frontend
     runtime: static
-    plan: free
+
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

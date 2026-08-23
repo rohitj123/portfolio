@@ -42,7 +42,7 @@ const Contact = () => {
       } else {
         setStatus("Failed to send message.");
       }
-    } catch (error) {
+    } catch {
       setStatus("An error occurred.");
     }
   };

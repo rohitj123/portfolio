@@ -22,7 +22,10 @@ app.get("/", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
-// Configure Nodemailer transporter
+const requiredEmailVariables = ["EMAIL_USER", "EMAIL_PASS"];
+
+// Configure Nodemailer transporter. The authenticated mailbox must also be
+// the sender: Gmail rejects messages whose `from` address is a site visitor.
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
@@ -32,28 +35,46 @@ const transporter = nodemailer.createTransport({
 });
 
 // Form submission endpoint
-app.post("/api/contact", (req, res) => {
+app.post("/api/contact", async (req, res) => {
   const { name, email, message } = req.body;
 
+  if (!name?.trim() || !email?.trim() || !message?.trim()) {
+    return res.status(400).json({
+      success: false,
+      error: "Name, email, and message are required.",
+    });
+  }
+
+  const missingVariables = requiredEmailVariables.filter(
+    (key) => !process.env[key]
+  );
+  if (missingVariables.length) {
+    console.error(`Missing email configuration: ${missingVariables.join(", ")}`);
+    return res.status(503).json({
+      success: false,
+      error: "Email delivery is not configured on the server.",
+    });
+  }
+
   const mailOptions = {
-    // Shows the sender's actual name in your inbox snippet
-    from: `"${name}" ${email}`,
-    
+    // Gmail only permits the authenticated account (or a verified alias) here.
+    from: `"Portfolio Contact Form" <${process.env.EMAIL_USER}>`,
     to: process.env.RECEIVER_EMAIL || process.env.EMAIL_USER,
-    // Setting replyTo allows you to click "Reply" in Gmail and message them directly
-    
+    replyTo: `"${name.trim()}" <${email.trim()}>`,
     subject: `Portfolio Response from ${name}`,
     text: `Name: ${name}\nEmail: ${email}\nMessage: ${message}`,
   };
 
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      return res.status(500).json({ success: false, error: error.message });
-    }
-    res
-      .status(200)
-      .json({ success: true, message: "Email sent successfully!" });
-  });
+  try {
+    await transporter.sendMail(mailOptions);
+    res.status(200).json({ success: true, message: "Email sent successfully!" });
+  } catch (error) {
+    console.error("Email delivery failed:", error);
+    res.status(502).json({
+      success: false,
+      error: "Unable to send the email. Please try again later.",
+    });
+  }
 });
 
 // app.listen(process.env.PORT, () =>
