@@ -112,8 +112,8 @@ export const projects = [
     image: projectImg4,
     tech: ["Tailwind CSS", "Framer Motion", "React.js", "Express.js", "nodemailer"],
     icons: [FaReact, FaCloud],
-    demo: "https://portfolio-frontend-3hmz.onrender.com",
-    code: "https://github.com/rohitj123/portfolio.git",
+    demo: "",
+    code: "#",
     
   },
   {
